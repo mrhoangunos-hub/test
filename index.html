@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trái Tim Hoa Hồng Lãng Mạn</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Tùy chỉnh font chữ và nền tối sâu thẳm lãng mạn */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1f0612 0%, #0d0208 60%, #030002 100%);
+            font-family: 'Quicksand', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* Hiệu ứng chữ phát sáng mềm mại */
+        .romantic-text {
+            font-family: 'Dancing Script', cursive;
+            text-shadow: 0 0 15px rgba(255, 77, 121, 0.8), 0 0 30px rgba(255, 26, 83, 0.5);
+        }
+
+        /* Bảng điều khiển kính mờ (Glassmorphism) */
+        .glass-panel {
+            background: rgba(25, 6, 16, 0.55);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 105, 145, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Canvas chính vẽ trái tim, hoa hồng, đom đóm và cánh hoa rơi -->
+    <canvas id="canvas"></canvas>
+
+    <!-- Tiêu đề lãng mạn ở phía trên -->
+    <div class="absolute top-6 left-0 right-0 text-center pointer-events-none px-4 z-10">
+        <h1 id="mainTitle" class="romantic-text text-4xl sm:text-5xl md:text-6xl text-pink-200 tracking-wide transition-opacity duration-700">
+            Trái Tim Hoa Hồng
+        </h1>
+        <p id="subTitle" class="text-pink-300/75 text-xs sm:text-sm mt-1 tracking-widest uppercase">
+            Chạm vào màn hình để thả thêm cánh hoa &amp; ánh sáng
+        </p>
+    </div>
+
+    <!-- Thanh công cụ tương tác nhỏ gọn ở góc dưới -->
+    <div class="absolute bottom-5 left-1/2 transform -translate-x-1/2 z-10 flex items-center gap-2 sm:gap-3 glass-panel px-4 py-2.5 rounded-full">
+        <button id="toggleHeartbeat" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-pink-100 bg-rose-600/70 hover:bg-rose-500 transition flex items-center gap-1.5 shadow-md active:scale-95">
+            <span>💓</span>
+            <span id="heartbeatText">Nhịp đập: Bật</span>
+        </button>
+
+        <button id="bloomBtn" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-pink-100 bg-pink-600/60 hover:bg-pink-500 transition flex items-center gap-1.5 shadow-md active:scale-95">
+            <span>🌹</span>
+            <span>Nở rộ</span>
+        </button>
+
+        <button id="editMessageBtn" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-pink-100 bg-purple-700/50 hover:bg-purple-600/70 transition flex items-center gap-1.5 shadow-md active:scale-95">
+            <span>✍️</span>
+            <span class="hidden sm:inline">Lời nhắn</span>
+        </button>
+    </div>
+
+    <!-- Hộp thoại tùy chỉnh lời nhắn (thay thế prompt/alert) -->
+    <div id="messageModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-20 hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-6 max-w-sm w-full text-center border border-pink-500/40">
+            <h3 class="romantic-text text-3xl text-pink-200 mb-3">Gửi Gắm Yêu Thương</h3>
+            <p class="text-pink-200/80 text-xs mb-4">Nhập lời nhắn hiển thị bên trong hoặc phía trên trái tim:</p>
+            <input type="text" id="messageInput" maxlength="32" placeholder="Ví dụ: Mãi Yêu Em ❤️" 
+                class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-pink-400/40 text-pink-100 placeholder-pink-300/40 focus:outline-none focus:border-pink-400 text-center mb-4">
+            <div class="flex justify-center gap-3">
+                <button id="cancelModalBtn" class="px-4 py-2 rounded-xl text-sm text-pink-200 bg-white/10 hover:bg-white/20 transition">
+                    Hủy
+                </button>
+                <button id="saveMessageBtn" class="px-5 py-2 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 transition shadow-lg">
+                    Hiển thị
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ỨNG DỤNG VẼ TRÁI TIM HOA HỒNG LÃNG MẠN TRÊN HTML5 CANVAS
+         * Bao gồm:
+         * 1. Đường cong trái tim tham số (Parametric Heart Curve) phát sáng và đập theo nhịp.
+         * 2. Hệ thống hoa hồng nhiều lớp cánh (đỏ nhung, hồng phấn, hồng đào) và lá xanh có gân.
+         * 3. Hiệu ứng cánh hoa rơi 3D nhẹ nhàng theo gió.
+         * 4. Các hạt ánh sáng lung linh (bokeh & đom đóm) tương tác khi chạm/click.
+         */
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Trạng thái ứng dụng
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let centerX = width / 2;
+        let centerY = height / 2 + 15;
+        let heartScale = 14;
+
+        let isHeartbeatActive = true;
+        let time = 0;
+        let bloomProgress = 0; // Hiệu ứng nở hoa từ 0 -> 1
+        let centerMessage = "";
+
+        // Mảng lưu trữ các đối tượng đồ họa
+        let roses = [];
+        let leaves = [];
+        let fallingPetals = [];
+        let sparkles = [];
+        let burstParticles = [];
+
+        // Bảng màu hoa hồng (Đỏ nhung, Đỏ tươi, Hồng đậm, Hồng phấn)
+        const ROSE_PALETTES = [
+            // Đỏ nhung quyến rũ
+            { outer: '#7a041a', mid: '#b80c2c', inner: '#e6193c', highlight: '#ff6680' },
+            // Đỏ ruby rực rỡ
+            { outer: '#8f0722', mid: '#d11134', inner: '#f52a4f', highlight: '#ff859b' },
+            // Hồng đậm lãng mạn
+            { outer: '#991145', mid: '#d62468', inner: '#f74d8e', highlight: '#ff9ec4' },
+            // Hồng phấn dịu dàng
+            { outer: '#b3245b', mid: '#e84a87', inner: '#ff7aa8', highlight: '#ffc2d6' },
+            // Hồng đào ấm áp
+            { outer: '#a81c38', mid: '#e03658', inner: '#ff617e', highlight: '#ffb3c1' }
+        ];
+
+        // Bảng màu lá xanh tự nhiên
+        const LEAF_PALETTES = [
+            { base: '#0d3b1e', mid: '#17592f', light: '#287d46', vein: '#46a868' },
+            { base: '#124224', mid: '#1f6639', light: '#328c53', vein: '#52b878' }
+        ];
+
+        /**
+         * Hàm tính tọa độ điểm trên đường cong trái tim chuẩn
+         * t chạy từ 0 đến 2*PI
+         */
+        function getHeartPoint(t, scale) {
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            return {
+                x: x * scale,
+                y: y * scale
+            };
+        }
+
+        /**
+         * Khởi tạo kích thước Canvas responsive
+         */
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.scale(dpr, dpr);
+
+            centerX = width / 2;
+            centerY = height / 2 + 12;
+
+            // Tính toán tỷ lệ trái tim phù hợp với màn hình điện thoại và máy tính
+            const minDim = Math.min(width, height);
+            heartScale = Math.max(7.2, Math.min(minDim / 38, 17.5));
+
+            buildHeartGarden();
+        }
+
+        /**
+         * Tạo vòng hoa hồng và lá xanh bao quanh viền trái tim
+         */
+        function buildHeartGarden() {
+            roses = [];
+            leaves = [];
+
+            const totalRoses = width < 500 ? 34 : 44; // Số lượng hoa hồng quanh viền
+
+            // 1. Tạo lớp lá xanh đệm phía dưới viền trái tim
+            const totalLeaves = totalRoses * 2;
+            for (let i = 0; i < totalLeaves; i++) {
+                const t = (i / totalLeaves) * Math.PI * 2;
+                const pos = getHeartPoint(t, heartScale);
+                
+                // Tính góc tiếp tuyến để lá hướng ra ngoài tự nhiên
+                const nextPos = getHeartPoint(t + 0.05, heartScale);
+                const tangentAngle = Math.atan2(nextPos.y - pos.y, nextPos.x - pos.x);
+                const outwardAngle = tangentAngle - Math.PI / 2 + (Math.random() - 0.5) * 0.7;
+
+                const offsetDist = (Math.random() * 0.6 + 0.4) * heartScale;
+                const leafX = pos.x + Math.cos(outwardAngle) * offsetDist;
+                const leafY = pos.y + Math.sin(outwardAngle) * offsetDist;
+
+                leaves.push({
+                    x: leafX,
+                    y: leafY,
+                    angle: outwardAngle,
+                    size: (Math.random() * 0.45 + 0.75) * (heartScale * 1.45),
+                    palette: LEAF_PALETTES[i % LEAF_PALETTES.length],
+                    swayOffset: Math.random() * Math.PI * 2
+                });
+            }
+
+            // 2. Tạo các bông hoa hồng nở rộ dọc theo đường viền trái tim
+            for (let i = 0; i < totalRoses; i++) {
+                const t = (i / totalRoses) * Math.PI * 2;
+                const pos = getHeartPoint(t, heartScale);
+
+                // Tạo độ lệch nhẹ tự nhiên để vòng hoa trông mềm mại, không cứng nhắc
+                const jitterRadius = (Math.random() - 0.5) * heartScale * 0.65;
+                const jitterAngle = Math.random() * Math.PI * 2;
+
+                // Hoa ở đỉnh nhọn dưới cùng và khe lõm trên cùng to hơn một chút tạo điểm nhấn
+                let sizeMultiplier = 0.85 + Math.random() * 0.4;
+                if (Math.abs(t - Math.PI) < 0.25 || t < 0.2 || t > Math.PI * 2 - 0.2) {
+                    sizeMultiplier *= 1.18;
+                }
+
+                roses.push({
+                    baseX: pos.x + Math.cos(jitterAngle) * jitterRadius,
+                    baseY: pos.y + Math.sin(jitterAngle) * jitterRadius,
+                    radius: heartScale * 1.35 * sizeMultiplier,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.004,
+                    palette: ROSE_PALETTES[i % ROSE_PALETTES.length],
+                    bloomDelay: (i / totalRoses) * 0.4,
+                    layers: 4,
+                    petalsPerLayer: 5
+                });
+            }
+
+            // Sắp xếp ngẫu nhiên nhẹ thứ tự vẽ để các bông hoa đan xen tự nhiên
+            roses.sort(() => Math.random() - 0.5);
+        }
+
+        /**
+         * Khởi tạo cánh hoa rơi và hạt ánh sáng ban đầu
+         */
+        function initAtmosphere() {
+            fallingPetals = [];
+            sparkles = [];
+
+            const petalCount = width < 600 ? 22 : 38;
+            for (let i = 0; i < petalCount; i++) {
+                fallingPetals.push(createFallingPetal(true));
+            }
+
+            const sparkleCount = width < 600 ? 35 : 65;
+            for (let i = 0; i < sparkleCount; i++) {
+                sparkles.push(createSparkle());
+            }
+        }
+
+        function createFallingPetal(randomY = false) {
+            const palette = ROSE_PALETTES[Math.floor(Math.random() * ROSE_PALETTES.length)];
+            return {
+                x: Math.random() * width,
+                y: randomY ? Math.random() * height : -20,
+                size: Math.random() * 7 + 6,
+                speedY: Math.random() * 1.1 + 0.5,
+                speedX: (Math.random() - 0.5) * 0.8,
+                swayAmp: Math.random() * 1.5 + 0.5,
+                swayFreq: Math.random() * 0.02 + 0.01,
+                phase: Math.random() * Math.PI * 2,
+                rotation: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 0.03,
+                flip: Math.random() * Math.PI,
+                flipSpeed: Math.random() * 0.04 + 0.02,
+                color1: palette.inner,
+                color2: palette.mid,
+                alpha: Math.random() * 0.4 + 0.55
+            };
+        }
+
+        function createSparkle() {
+            return {
+                x: Math.random() * width,
+                y: Math.random() * height,
+                radius: Math.random() * 2.2 + 0.6,
+                alpha: Math.random(),
+                alphaSpeed: (Math.random() * 0.02 + 0.008) * (Math.random() < 0.5 ? 1 : -1),
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: -Math.random() * 0.35 - 0.1,
+                hue: Math.random() < 0.7 ? 340 : 42 // Hồng ánh kim hoặc vàng ấm
+            };
+        }
+
+        /**
+         * Vẽ một chiếc lá hồng có răng cưa mềm và gân lá
+         */
+        function drawLeaf(leaf, scaleFactor) {
+            ctx.save();
+            const sway = Math.sin(time * 0.03 + leaf.swayOffset) * 0.06;
+            ctx.translate(leaf.x * scaleFactor, leaf.y * scaleFactor);
+            ctx.rotate(leaf.angle + sway);
+
+            const len = leaf.size * scaleFactor * Math.min(1, bloomProgress * 1.4);
+            const wid = len * 0.52;
+
+            if (len <= 0.5) {
+                ctx.restore();
+                return;
+            }
+
+            // Gradient cho lá
+            const grad = ctx.createLinearGradient(0, 0, len, 0);
+            grad.addColorStop(0, leaf.palette.base);
+            grad.addColorStop(0.6, leaf.palette.mid);
+            grad.addColorStop(1, leaf.palette.light);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(len * 0.3, -wid, len * 0.75, -wid * 0.8, len, 0);
+            ctx.bezierCurveTo(len * 0.75, wid * 0.8, len * 0.3, wid, 0, 0);
+            ctx.fill();
+
+            // Gân lá chính
+            ctx.strokeStyle = leaf.palette.vein;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(2, 0);
+            ctx.lineTo(len * 0.88, 0);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**
+         * Vẽ một bông hoa hồng chi tiết gồm nhiều lớp cánh xoắn ốc và đổ bóng chiều sâu
+         */
+        function drawRose(rose, scaleFactor) {
+            // Tính độ nở riêng của từng bông
+            const localBloom = Math.max(0, Math.min(1, (bloomProgress - rose.bloomDelay) * 1.6));
+            if (localBloom <= 0.01) return;
+
+            ctx.save();
+            ctx.translate(rose.baseX * scaleFactor, rose.baseY * scaleFactor);
+            ctx.rotate(rose.rotation + time * rose.rotSpeed);
+
+            const maxR = rose.radius * scaleFactor * localBloom;
+
+            // Bóng đổ nhẹ dưới mỗi bông hoa tạo chiều sâu 3D
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetX = 2;
+            ctx.shadowOffsetY = 3;
+
+            // Vẽ từ lớp cánh ngoài cùng vào nhụy bên trong
+            for (let layer = rose.layers; layer >= 1; layer--) {
+                const layerRatio = layer / rose.layers;
+                const layerRadius = maxR * (0.28 + 0.72 * layerRatio);
+                const petalsCount = rose.petalsPerLayer + (layer % 2);
+                const angleStep = (Math.PI * 2) / petalsCount;
+                const layerOffsetAngle = layer * 0.65;
+
+                for (let p = 0; p < petalsCount; p++) {
+                    const angle = p * angleStep + layerOffsetAngle;
+                    ctx.save();
+                    ctx.rotate(angle);
+
+                    // Gradient cánh hoa từ tối ở gốc ra sáng ở mép cánh
+                    const petalGrad = ctx.createRadialGradient(
+                        0, 0, layerRadius * 0.1,
+                        0, -layerRadius * 0.35, layerRadius * 1.15
+                    );
+                    petalGrad.addColorStop(0, rose.palette.outer);
+                    petalGrad.addColorStop(0.55, rose.palette.mid);
+                    petalGrad.addColorStop(0.88, rose.palette.inner);
+                    petalGrad.addColorStop(1, rose.palette.highlight);
+
+                    ctx.fillStyle = petalGrad;
+
+                    // Hình dáng cánh hoa hồng mềm mại, uốn lượn
+                    const w = layerRadius * 0.82;
+                    const h = layerRadius * 1.05;
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(-w, -h * 0.35, -w * 0.85, -h * 1.1, 0, -h);
+                    ctx.bezierCurveTo(w * 0.85, -h * 1.1, w, -h * 0.35, 0, 0);
+                    ctx.fill();
+
+                    // Viền sáng mảnh ở mép cánh hoa giúp cánh tách lớp rõ nét
+                    ctx.strokeStyle = 'rgba(255, 220, 230, 0.22)';
+                    ctx.lineWidth = 0.7;
+                    ctx.stroke();
+
+                    ctx.restore();
+                }
+            }
+
+            // Nhụy hoa xoắn chặt ở trung tâm
+            ctx.shadowColor = 'transparent';
+            const coreRadius = maxR * 0.24;
+            const coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, coreRadius);
+            coreGrad.addColorStop(0, '#3d000e');
+            coreGrad.addColorStop(0.6, rose.palette.outer);
+            coreGrad.addColorStop(1, rose.palette.inner);
+
+            ctx.fillStyle = coreGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, coreRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Đường xoắn ốc nhỏ ở tâm nụ hồng
+            ctx.strokeStyle = rose.palette.highlight;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let a = 0; a < Math.PI * 3; a += 0.3) {
+                const r = (a / (Math.PI * 3)) * coreRadius * 0.85;
+                const sx = Math.cos(a) * r;
+                const sy = Math.sin(a) * r;
+                if (a === 0) ctx.moveTo(sx, sy);
+                else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**
+         * Vẽ hào quang trái tim phát sáng ở trung tâm và đường viền neon mềm
+         */
+        function drawGlowingHeartCore(beatScale) {
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.scale(beatScale, beatScale);
+
+            // 1. Hào quang tỏa sáng phía sau trái tim
+            const glowRadius = heartScale * 22;
+            const bgGlow = ctx.createRadialGradient(0, 0, heartScale * 2, 0, 0, glowRadius);
+            bgGlow.addColorStop(0, 'rgba(255, 30, 86, 0.32)');
+            bgGlow.addColorStop(0.5, 'rgba(219, 15, 75, 0.12)');
+            bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+            ctx.fillStyle = bgGlow;
+            ctx.beginPath();
+            ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2. Đường hình trái tim phát sáng bên trong vòng hoa
+            ctx.beginPath();
+            const steps = 120;
+            for (let i = 0; i <= steps; i++) {
+                const t = (i / steps) * Math.PI * 2;
+                const pt = getHeartPoint(t, heartScale * 0.96);
+                if (i === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.closePath();
+
+            // Tô màu nền trái tim bán trong suốt lung linh
+            const heartFill = ctx.createRadialGradient(0, -heartScale * 2, 5, 0, 0, heartScale * 17);
+            heartFill.addColorStop(0, 'rgba(255, 75, 120, 0.25)');
+            heartFill.addColorStop(0.7, 'rgba(180, 10, 55, 0.16)');
+            heartFill.addColorStop(1, 'rgba(255, 40, 95, 0.35)');
+            ctx.fillStyle = heartFill;
+            ctx.fill();
+
+            // Viền sáng neon chạy dọc lòng trái tim
+            ctx.shadowColor = '#ff2a6d';
+            ctx.shadowBlur = 22;
+            ctx.strokeStyle = 'rgba(255, 140, 175, 0.85)';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // 3. Hiển thị lời nhắn tùy chỉnh ở giữa trái tim (nếu có)
+            if (centerMessage.trim() !== "") {
+                ctx.shadowColor = 'rgba(255, 50, 100, 0.95)';
+                ctx.shadowBlur = 15;
+                ctx.fillStyle = '#ffe6ee';
+                const fontSize = Math.max(18, Math.min(heartScale * 2.1, 34));
+                ctx.font = `700 ${fontSize}px "Dancing Script", cursive`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(centerMessage, 0, -heartScale * 0.5);
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * Cập nhật và vẽ hiệu ứng cánh hoa rơi
+         */
+        function updateAndDrawPetals() {
+            for (let i = 0; i < fallingPetals.length; i++) {
+                const p = fallingPetals[i];
+                p.y += p.speedY;
+                p.x += p.speedX + Math.sin(time * p.swayFreq + p.phase) * p.swayAmp;
+                p.rotation += p.rotSpeed;
+                p.flip += p.flipSpeed;
+
+                if (p.y > height + 25) {
+                    fallingPetals[i] = createFallingPetal(false);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                // Hiệu ứng lật cánh hoa trong không gian 3D
+                ctx.scale(1, Math.abs(Math.cos(p.flip)) * 0.75 + 0.25);
+                ctx.globalAlpha = p.alpha;
+
+                const grad = ctx.createLinearGradient(-p.size, -p.size, p.size, p.size);
+                grad.addColorStop(0, p.color1);
+                grad.addColorStop(1, p.color2);
+                ctx.fillStyle = grad;
+
+                ctx.beginPath();
+                ctx.moveTo(0, -p.size);
+                ctx.bezierCurveTo(p.size, -p.size, p.size * 1.2, p.size * 0.6, 0, p.size);
+                ctx.bezierCurveTo(-p.size * 1.2, p.size * 0.6, -p.size, -p.size, 0, -p.size);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        /**
+         * Cập nhật và vẽ ánh sáng lung linh (sparkles & burst particles)
+         */
+        function updateAndDrawSparkles() {
+            // Đom đóm nền
+            for (let s of sparkles) {
+                s.x += s.vx;
+                s.y += s.vy;
+                s.alpha += s.alphaSpeed;
+
+                if (s.alpha <= 0.1 || s.alpha >= 0.95) s.alphaSpeed *= -1;
+                if (s.y < -10) s.y = height + 10;
+                if (s.x < -10) s.x = width + 10;
+                if (s.x > width + 10) s.x = -10;
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, s.alpha));
+                ctx.fillStyle = `hsl(${s.hue}, 100%, 78%)`;
+                ctx.shadowColor = `hsl(${s.hue}, 100%, 65%)`;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Hạt ánh sáng bung tỏa khi người dùng chạm/click
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const bp = burstParticles[i];
+                bp.x += bp.vx;
+                bp.y += bp.vy;
+                bp.vy += 0.03; // Trọng lực nhẹ
+                bp.life -= 0.018;
+
+                if (bp.life <= 0) {
+                    burstParticles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = bp.life;
+                ctx.fillStyle = bp.color;
+                ctx.shadowColor = bp.color;
+                ctx.shadowBlur = 12;
+
+                if (bp.isMiniHeart) {
+                    // Vẽ trái tim nhỏ bay lên
+                    const s = bp.size * bp.life;
+                    ctx.translate(bp.x, bp.y);
+                    ctx.beginPath();
+                    ctx.moveTo(0, s * 0.3);
+                    ctx.bezierCurveTo(-s, -s * 0.5, -s * 1.8, s * 0.4, 0, s * 1.5);
+                    ctx.bezierCurveTo(s * 1.8, s * 0.4, s, -s * 0.5, 0, s * 0.3);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(bp.x, bp.y, bp.size * bp.life, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        /**
+         * Tạo hiệu ứng bung cánh hoa & trái tim nhỏ tại vị trí chạm
+         */
+        function spawnRomanticBurst(x, y) {
+            const colors = ['#ff4d79', '#ff85a2', '#ffd166', '#ff1a53', '#ffb3c6'];
+            for (let i = 0; i < 18; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3.5 + 1;
+                burstParticles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.2,
+                    size: Math.random() * 4 + 3,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 1.0,
+                    isMiniHeart: i % 3 === 0
+                });
+            }
+
+            // Thả thêm 2 cánh hoa rơi ngay tại điểm chạm
+            for (let j = 0; j < 2; j++) {
+                const petal = createFallingPetal(false);
+                petal.x = x + (Math.random() - 0.5) * 30;
+                petal.y = y + (Math.random() - 0.5) * 30;
+                fallingPetals.push(petal);
+                if (fallingPetals.length > 65) fallingPetals.shift();
+            }
+        }
+
+        /**
+         * Vòng lặp hoạt ảnh chính (60fps)
+         */
+        function animate() {
+            time++;
+
+            // Hiệu ứng nở hoa mượt mà lúc khởi động hoặc khi bấm nút "Nở rộ"
+            if (bloomProgress < 1) {
+                bloomProgress += 0.015;
+            }
+
+            // Xóa khung hình cũ
+            ctx.clearRect(0, 0, width, height);
+
+            // Tính toán nhịp đập trái tim (nhịp đập đôi lub-dub tự nhiên)
+            let beatScale = 1;
+            if (isHeartbeatActive) {
+                const beatCycle = (time * 0.055) % (Math.PI * 2);
+                const pulse = Math.pow(Math.sin(beatCycle), 4) * 0.065 +
+                              Math.pow(Math.sin(beatCycle - 0.45), 6) * 0.04;
+                beatScale = 1 + pulse;
+            }
+
+            // 1. Vẽ ánh sáng đom đóm phía sau
+            updateAndDrawSparkles();
+
+            // 2. Vẽ trái tim phát sáng trung tâm
+            drawGlowingHeartCore(beatScale);
+
+            // 3. Vẽ vòng lá xanh và hoa hồng bao quanh trái tim (cùng đập theo nhịp)
+            ctx.save();
+            ctx.translate(centerX, centerY);
+
+            for (let i = 0; i < leaves.length; i++) {
+                drawLeaf(leaves[i], beatScale);
+            }
+
+            for (let i = 0; i < roses.length; i++) {
+                drawRose(roses[i], beatScale);
+            }
+            ctx.restore();
+
+            // 4. Vẽ cánh hoa hồng rơi nhẹ nhàng phía trước
+            updateAndDrawPetals();
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- XỬ LÝ SỰ KIỆN TƯƠNG TÁC ---
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Chạm hoặc click vào canvas để tạo hiệu ứng ánh sáng & tim bay
+        canvas.addEventListener('pointerdown', (e) => {
+            spawnRomanticBurst(e.clientX, e.clientY);
+        });
+
+        // Nút Bật/Tắt nhịp đập trái tim
+        const toggleHeartbeatBtn = document.getElementById('toggleHeartbeat');
+        const heartbeatText = document.getElementById('heartbeatText');
+        toggleHeartbeatBtn.addEventListener('click', () => {
+            isHeartbeatActive = !isHeartbeatActive;
+            heartbeatText.textContent = isHeartbeatActive ? 'Nhịp đập: Bật' : 'Nhịp đập: Tắt';
+        });
+
+        // Nút Nở rộ lại vòng hoa hồng
+        const bloomBtn = document.getElementById('bloomBtn');
+        bloomBtn.addEventListener('click', () => {
+            bloomProgress = 0.05;
+            spawnRomanticBurst(centerX, centerY);
+        });
+
+        // Hộp thoại thêm lời nhắn lãng mạn vào giữa trái tim
+        const editMessageBtn = document.getElementById('editMessageBtn');
+        const messageModal = document.getElementById('messageModal');
+        const messageInput = document.getElementById('messageInput');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        const saveMessageBtn = document.getElementById('saveMessageBtn');
+
+        editMessageBtn.addEventListener('click', () => {
+            messageInput.value = centerMessage;
+            messageModal.classList.remove('hidden');
+            messageModal.classList.add('flex');
+            setTimeout(() => messageInput.focus(), 100);
+        });
+
+        cancelModalBtn.addEventListener('click', () => {
+            messageModal.classList.add('hidden');
+            messageModal.classList.remove('flex');
+        });
+
+        function applyMessage() {
+            centerMessage = messageInput.value;
+            messageModal.classList.add('hidden');
+            messageModal.classList.remove('flex');
+            spawnRomanticBurst(centerX, centerY);
+        }
+
+        saveMessageBtn.addEventListener('click', applyMessage);
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') applyMessage();
+        });
+
+        // Khởi chạy ứng dụng khi trang tải xong
+        window.onload = function () {
+            resizeCanvas();
+            initAtmosphere();
+            animate();
+        };
+    </script>
+</body>
+</html>
